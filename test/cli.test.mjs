@@ -79,13 +79,14 @@ test('scans scoped ignores, checks agent instructions, and keeps project unchang
 });
 
 test('HTML escapes file paths and formats omit secret values', async (t) => {
-  const name = process.platform === 'win32' ? "markup's & filename.txt" : "<script>' & filename.txt";
+  const name = (process.platform === 'win32' ? 'markup' : '<script>') + "' & filename.txt";
   const root = await fixture(t, { [name]: fakeKey, [fakeKey + '.txt']: 'name redaction' });
   const html = run('scan', root, '--format', 'html', '--fail-on', 'high');
   assert.equal(html.status, 1, html.stderr);
   assert.match(html.stdout, /Content-Security-Policy/);
   assert.match(html.stdout, /&#39; &amp; filename/);
   assert.doesNotMatch(html.stdout, /<script>/);
+  if (process.platform !== 'win32') assert.match(html.stdout, /&lt;script&gt;/);
   assert.ok(!html.stdout.includes(fakeKey));
   const hidden = run('scan', root, '--format', 'json', '--hide-paths');
   assert.ok(!hidden.stdout.includes(name));
