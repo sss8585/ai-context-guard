@@ -1,5 +1,7 @@
 # AI Context Guard
 
+This branch contains the `2.0.0-dev.0` development preview. The [v1.0.0 release](https://github.com/sss8585/ai-context-guard/releases/tag/v1.0.0) remains the stable release.
+
 AI Context Guard audits a local project for oversized files, context-heavy agent instructions, and potential credential exposure. Use it with projects that contain Codex, Claude Code, Cursor or GitHub Copilot instructions.
 
 A scan reads the working tree and prints a report to stdout. It makes no network requests, does not execute project code, and creates no files. JSON and standalone HTML reports contain metadata and finding locations. Use `--hide-paths` to replace filenames with report-local IDs.
@@ -52,3 +54,18 @@ Exit codes are `0` for a completed scan, `1` when a selected severity threshold 
 ## Contributing
 
 Run `npm test` for unit and integration tests. See [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), and the [Changelog](CHANGELOG.md). Released under the [MIT License](LICENSE).
+
+## V2 development preview
+
+SMART CONTEXT OPTIMIZATION groups files by category and estimates the visible text in each group. Task plans rank filename and category matches, follow relative static JavaScript and TypeScript imports, and offer Codex and Claude Code guidance. Plans mark large data candidates for excerpt review and omit the task text from the report.
+
+Gitignore-excluded instruction files that the scan can reach get separate diagnostics. In test files, explicitly marked example credentials get an informational finding. Provider-shaped matches retain their original severity.
+
+```sh
+node dist/cli.js scan . --task "Fix the reader panel" --format html
+node dist/cli.js scan . --compare-to ../baseline.json --format json
+```
+
+New JSON reports use schema version 2. The comparison command accepts V1 baselines for aggregate metrics and V2 baselines for category differences. Applications that require schema version 1 should keep using V1.
+
+See the [V2 roadmap](docs/roadmap-v2.md) and [development status](PROGRESS.md).

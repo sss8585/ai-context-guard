@@ -106,7 +106,7 @@ test('limits and invalid CLI requests are observable', async (t) => {
   assert.equal(run('scan', root, '--max-entries', '0').status, 2);
   assert.equal(run('scan', join(root, 'absent')).status, 2);
   assert.equal(run('scan', root, '--format', 'nope').status, 2);
-  assert.match(run('--version').stdout.trim(), /^\d+\.\d+\.\d+$/);
+  assert.match(run('--version').stdout.trim(), /^\d+\.\d+\.\d+(?:-[\w.]+)?$/);
 });
 
 test('directory aliases are skipped', async (t) => {
@@ -117,4 +117,96 @@ test('directory aliases are skipped', async (t) => {
   assert.equal(stats.skippedLinksOrSpecial, 1);
   assert.equal(stats.textFiles, 0);
   assert.deepEqual(findings, []);
+});
+
+test('plans synthetic task context with dependencies, excerpts, and ignored instructions', async (t) => {
+  const root = await fixture(t, {
+    '.gitignore': 'CLAUDE.md\n',
+    'AGENTS.md': 'Always use lint.\n',
+    'CLAUDE.md': 'Always use formatter.\nNever use formatter.\n',
+    'src/ReaderPanel.tsx': "import { rows } from '../data/rows.json';\nimport './format.js';\nexport default rows;\n",
+    'src/format.ts': "export { helper } from './helper';\n",
+    'src/helper.ts': 'export const helper = 1;',
+    'data/rows.json': JSON.stringify({ rows: 'x'.repeat(800) }),
+    'questions/chapter.json': JSON.stringify({ questions: 'y'.repeat(800) }),
+    'db/seed.sql': 'SELECT 1;',
+    'docs/guide.md': '# Example guide',
+    'tests/render.test.mjs': 'export {};',
+    'assets/logo.png': Buffer.from([0, 1, 2]),
+    'private.env': 'API_KEY=' + fakeKey,
+  });
+  const task = 'Fix reader panel opaque-private-task-marker';
+  const options = ['scan', root, '--task', task, '--large-bytes', '240'];
+  const result = run(...options, '--format', 'json');
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(!result.stdout.includes(task));
+  assert.ok(!result.stdout.includes(fakeKey));
+  const report = JSON.parse(result.stdout);
+  const { categories, taskPlan } = report.context;
+  assert.equal(categories.media.files, 1);
+  assert.equal(categories.media.textFiles, 0);
+  assert.equal(categories.documentation.files, 2);
+  for (const category of ['data', 'question-bank', 'sql', 'test']) {
+    assert.equal(categories[category].files, 1);
+  }
+  assert.equal(Object.values(categories).reduce((sum, item) => sum + item.estimatedTokens, 0),
+    report.stats.estimatedTokens);
+  assert.equal(taskPlan.files[0].path, 'src/ReaderPanel.tsx');
+  assert.ok(taskPlan.files.some((item) => item.path === 'data/rows.json' &&
+    item.mode === 'inspect-excerpt' && item.requiredBy === 'src/ReaderPanel.tsx'));
+  assert.ok(taskPlan.files.some((item) => item.path === 'src/helper.ts' && item.reason === 'dependency'));
+  assert.ok(!taskPlan.files.some((item) => item.path === 'questions/chapter.json'));
+  assert.ok(!taskPlan.files.some((item) => item.path === 'private.env'));
+  assert.ok(report.findings.some((item) => item.rule === 'ignored-possible-conflicting-instruction' &&
+    item.severity === 'info'));
+  assert.deepEqual(taskPlan.agentFiles.claudeCode, [{ path: 'CLAUDE.md', ignored: true }]);
+  const html = run(...options, '--format', 'html', '--hide-paths');
+  assert.equal(html.status, 0, html.stderr);
+  assert.match(html.stdout, /Task context candidates/);
+  assert.match(html.stdout, /Gitignore-excluded/);
+  assert.ok(!html.stdout.includes('ReaderPanel.tsx'));
+});
+
+test('compares two scans and reads V1 baselines without inventing category differences', async (t) => {
+  const first = await fixture(t, { 'src/main.ts': 'export {};\n' });
+  const second = await fixture(t, { 'src/main.ts': 'export {};\n', 'data/count.csv': '1,2\n' });
+  const { stdout } = run('scan', first, '--format', 'json');
+  const baseline = await fixture(t, { 'report.json': stdout });
+  const filename = join(baseline, 'report.json');
+  const args = ['scan', second, '--compare-to', filename, '--format', 'json'];
+  const result = run(...args);
+  assert.equal(result.status, 0, result.stderr);
+  const { comparison } = JSON.parse(result.stdout);
+  assert.deepEqual(comparison.metrics.textFiles, { before: 1, after: 2, difference: 1 });
+  assert.ok(comparison.comparableScope);
+  assert.equal(comparison.categories.find((item) => item.category === 'data').files.difference, 1);
+  const v1 = JSON.parse(stdout);
+  v1.schemaVersion = 1;
+  delete v1.context;
+  await writeFile(filename, JSON.stringify(v1));
+  assert.equal(JSON.parse(run(...args).stdout).comparison.categories, null);
+  assert.equal(JSON.parse(run(...args, '--max-entries', '20').stdout).comparison.comparableScope, false);
+  await writeFile(filename, '{}');
+  assert.equal(run(...args).status, 2);
+});
+
+test('downgrades explicit test fixtures and retains a provider-shaped token in tests', async (t) => {
+  const root = await fixture(t, {
+    'src/Form.tsx': '<input autoComplete={useOld ? "current-password" : "new-password"} />',
+    'tests/browser.mjs': 'const secret = "' + 'invented-test-fixture-123' + '";',
+    'tests/setup.mjs': 'const anotherSecret = config.readSetting("key");',
+    'tests/live-shape.mjs': 'const secret = "' + fakeKey + '";',
+    '.env': 'PASSWORD=' + 'highEntropySynthetic123',
+  });
+  const result = run('scan', root, '--format', 'json');
+  assert.equal(result.status, 0, result.stderr);
+  const { findings } = JSON.parse(result.stdout);
+  assert.ok(!findings.some((item) => ['src/Form.tsx', 'tests/setup.mjs'].includes(item.path)));
+  assert.ok(findings.some((item) => item.path === 'tests/browser.mjs' &&
+    item.rule === 'possible-test-credential' && item.severity === 'info'));
+  assert.ok(findings.some((item) => item.path === 'tests/live-shape.mjs' &&
+    item.rule === 'github-token' && item.severity === 'high'));
+  assert.ok(findings.some((item) => item.path === '.env' &&
+    item.rule === 'credential-assignment' && item.severity === 'high'));
+  assert.ok(!result.stdout.includes(fakeKey));
 });

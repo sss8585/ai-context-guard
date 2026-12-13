@@ -1,6 +1,7 @@
 import { constants } from 'node:fs';
 import { lstat, open, readdir, realpath } from 'node:fs/promises';
-import { dirname, join, relative, sep } from 'node:path';
+import { dirname, join, sep } from 'node:path';
+import { classify, contextReport, relativeImports, type ContextFile } from './context.js';
 import ignore, { type Ignore } from 'ignore';
 import { agentKind, directive, estimateTokens, maskPath, secrets } from './rules.js';
 
@@ -13,7 +14,7 @@ interface Finding extends Location {
 }
 interface AgentFile { path: string; kind: string; ignored: boolean; estimatedTokens: number | null }
 interface Candidate { path: string; bytes: number; estimatedTokens: number }
-interface ScanOptions { largeBytes: number; maxReadBytes: number; maxEntries: number; hidePaths?: boolean }
+interface ScanOptions { largeBytes: number; maxReadBytes: number; maxEntries: number; hidePaths?: boolean; task?: string }
 const excluded = new Set(['.git', 'node_modules', '.venv', '__pycache__', '.next', '.turbo', '.cache']);
 const generated = new Set(['dist', 'build', 'coverage', 'target', 'vendor']);
 const maxFindings = 2_000;
@@ -28,7 +29,7 @@ function sensitiveName(name: string): boolean {
     /\.(?:pem|p12|pfx|key)$/i.test(name);
 }
 
-async function readText(path: string, sizeLimit: number) {
+export async function readText(path: string, sizeLimit: number) {
   const file = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
   try {
     const stat = await file.stat();
@@ -60,6 +61,8 @@ export async function scan(directory: string, options: ScanOptions = defaults) {
   const agents: AgentFile[] = [];
   const largest: Candidate[] = [];
   const seen = new Map<string, Map<string, Location>>();
+  const contextAgents: { path: string; kind: string; ignored: boolean }[] = [];
+  const contextFiles = new Map<string, ContextFile>();
   const aliases = new Map<string, string>();
   const stats = {
     entries: 0, textFiles: 0, estimatedTokens: 0, agentInstructionTokens: 0,
@@ -80,7 +83,7 @@ export async function scan(directory: string, options: ScanOptions = defaults) {
     findings.push({ rule, severity, ...location(path, line), ...(related ? { related } : {}) });
   }
 
-  function analyzeInstructions(path: string, content: string) {
+  function analyzeInstructions(path: string, content: string, ignored: boolean) {
     const scope = dirname(path).replaceAll(sep, '/');
     let fence: string | undefined;
     for (const [index, line] of content.split(/\r?\n/).entries()) {
@@ -94,15 +97,17 @@ export async function scan(directory: string, options: ScanOptions = defaults) {
       if (fence || line.length > 400) continue;
       const command = directive(line);
       if (!command) continue;
-      const bucket = seen.get(command.key) ?? new Map<string, Location>();
+      const key = (ignored ? 'ignored:' : 'visible:') + command.key;
+      const prefix = ignored ? 'ignored-' : '';
+      const bucket = seen.get(key) ?? new Map<string, Location>();
       const polarity = command.negative ? '-' : '+';
       const opposite = command.negative ? '+' : '-';
       let ancestor = scope;
       for (;;) {
         const duplicate = bucket.get(polarity + ancestor);
         const conflict = bucket.get(opposite + ancestor);
-        if (duplicate) add('possible-duplicate-instruction', 'info', path, index + 1, duplicate);
-        if (conflict) add('possible-conflicting-instruction', 'warning', path, index + 1, conflict);
+        if (duplicate) add(prefix + 'possible-duplicate-instruction', 'info', path, index + 1, duplicate);
+        if (conflict) add(prefix + 'possible-conflicting-instruction', ignored ? 'info' : 'warning', path, index + 1, conflict);
         if (ancestor === '.') break;
         ancestor = dirname(ancestor).replaceAll(sep, '/');
       }
@@ -112,7 +117,7 @@ export async function scan(directory: string, options: ScanOptions = defaults) {
         continue;
       }
       bucket.set(polarity + scope, location(path, index + 1));
-      seen.set(command.key, bucket);
+      seen.set(key, bucket);
     }
   }
 
@@ -135,11 +140,13 @@ export async function scan(directory: string, options: ScanOptions = defaults) {
       ignored ? 'info' : 'warning', path);
     if (kind && ignored) add('ignored-agent-file', 'warning', path);
     if (ignored && !kind && !sensitive) return;
+    let bytes = 0;
     let result: Awaited<ReturnType<typeof readText>> | undefined;
     try {
       if (await realpath(full) !== full) throw new Error('Path changed');
       const stat = await lstat(full);
       if (!stat.isFile()) throw new Error('File changed');
+      bytes = stat.size;
       if (!ignored && stat.size >= options.largeBytes) add('large-file', 'warning', path);
       result = await readText(full, options.maxReadBytes);
       if (result.status === 'size') stats.skippedOversize++;
@@ -150,7 +157,11 @@ export async function scan(directory: string, options: ScanOptions = defaults) {
       add('unreadable-or-changed-file', 'warning', path);
     }
     const estimatedTokens = result?.status === 'text' ? estimateTokens(result.content) : null;
+    const contextFile = { path, category: classify(path), tokens: estimatedTokens, bytes,
+      sensitive, imports: [] as string[] };
+    if (!ignored) contextFiles.set(path, contextFile);
     if (kind) {
+      if (options.task) contextAgents.push({ path, kind, ignored });
       agents.push({ ...location(path), kind, ignored, estimatedTokens });
       if (kind !== 'configuration' && !ignored) stats.agentInstructionTokens += estimatedTokens ?? 0;
       if (estimatedTokens === null) add('uninspected-agent-file', 'warning', path);
@@ -168,10 +179,13 @@ export async function scan(directory: string, options: ScanOptions = defaults) {
       }
     }
     for (const [index, line] of content.split(/\r?\n/).entries()) {
-      for (const rule of secrets(line)) {
-        add(ignored ? 'ignored-' + rule : rule, ignored ? 'warning' : 'high', path, index + 1);
+      for (const rule of secrets(line, path)) {
+        if (rule !== 'possible-test-credential') contextFile.sensitive = true;
+        add(ignored ? 'ignored-' + rule : rule, rule === 'possible-test-credential'
+          ? 'info' : ignored ? 'warning' : 'high', path, index + 1);
       }
     }
+    if (options.task && !ignored && !contextFile.sensitive) contextFile.imports = relativeImports(path, content);
     if (kind === 'configuration' && path.endsWith('.json')) {
       try {
         const value: unknown = JSON.parse(content);
@@ -182,7 +196,7 @@ export async function scan(directory: string, options: ScanOptions = defaults) {
         add('agent-config-invalid-json', 'warning', path);
       }
     }
-    if (kind && kind !== 'configuration' && !ignored) analyzeInstructions(path, content);
+    if (kind && kind !== 'configuration') analyzeInstructions(path, content, ignored);
   }
 
   async function walk(full: string, base: string, inherited: RuleSet[], depth: number) {
@@ -251,7 +265,9 @@ export async function scan(directory: string, options: ScanOptions = defaults) {
 
   await walk(root, '', [], 0);
   if (stats.entryLimitReached) add('entry-limit-reached', 'warning', '.');
-  return { schemaVersion: 1, tokenMethod, limits: { ...options, maxFindings }, stats, agents, largest, findings };
+  const { task, ...limits } = options;
+  const context = contextReport(contextFiles, task, options.largeBytes, (path) => location(path).path, contextAgents);
+  return { schemaVersion: 2, tokenMethod, limits: { ...limits, maxFindings }, stats, agents, largest, findings, context };
 }
 
 export type Report = Awaited<ReturnType<typeof scan>>;

@@ -9,12 +9,33 @@ const credentialPatterns: ReadonlyArray<[string, RegExp]> = [
   ['credential-assignment', /\b[\w-]{0,64}(?:api[_-]?key|password|passwd|secret|access[_-]?token|auth[_-]?token)[\w-]{0,64}["']?\s*[:=][ \t]*["']?(?!example\b|placeholder\b|redacted\b|changeme\b|your[_-]|process\.env\b)[A-Za-z0-9_+./~!@%=-]{12,}/gi],
 ];
 
-export function secrets(line: string): string[] {
-  return credentialPatterns.flatMap(([id, pattern]) => {
-    const matched = pattern.test(line);
-    pattern.lastIndex = 0;
-    return matched ? [id] : [];
-  });
+export function secrets(line: string, path = ''): string[] {
+  const found = new Set<string>();
+  const script = /\.[cm]?[jt]sx?$/i.test(path);
+  const test = /(?:^|\/)(?:tests?|__tests__|spec)\/|\.(?:test|spec)\.[^.]+$/i.test(path);
+  for (const [id, pattern] of credentialPatterns) {
+    if (id !== 'credential-assignment') {
+      if (pattern.test(line)) found.add(id);
+      pattern.lastIndex = 0;
+      continue;
+    }
+    for (const match of line.matchAll(pattern)) {
+      const offset = match.index + match[0].search(/[:=]/) + 1;
+      const rhs = line.slice(offset).trimStart();
+      const prior = line.slice(Math.max(0, match.index - 48), match.index);
+      if (script && (/(?:^|\s)autoComplete\s*=\s*\{?[^{}]*$/i.test(prior) &&
+          /^[\"'](?:new|current)-password[\"']/.test(rhs) ||
+          /^[\w$]+(?:\.[\w$]+)*\s*\(/.test(rhs))) continue;
+
+      const literal = /^(["'])([^"'\r\n]{12,128})\1/.exec(rhs)?.[2];
+      if (test && literal && /(?:^|[-_])(?:test|fixture|mock|dummy|fake|example|local)(?=[-_]|$)/i.test(literal)) {
+        found.add('possible-test-credential');
+      } else {
+        found.add(id);
+      }
+    }
+  }
+  return [...found];
 }
 
 export function maskPath(path: string): string {

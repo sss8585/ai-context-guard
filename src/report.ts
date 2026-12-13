@@ -1,4 +1,7 @@
-import { type Report } from './scan.js';
+import type { compare } from './compare.js';
+import { type Report as ScanReport } from './scan.js';
+
+type Report = ScanReport & { comparison?: ReturnType<typeof compare> };
 
 function escape(value: string | number): string {
   return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -22,6 +25,22 @@ export function terminal(report: Report): string {
     `${stats.ignoreFiles} .gitignore files · ${stats.ignoredFiles} ignored files · ${stats.ignoredDirectories} ignored directories`,
     `${stats.skippedOversize} oversized · ${stats.skippedBinary} binary/non-UTF-8 · ${stats.readErrors} read errors`,
     'Estimates describe scanned text. Actual agent context and API consumption vary.',
+    ...Object.entries(report.context.categories).filter(([, value]) => value.files).map(([category, value]) =>
+      `${category}: ${value.files} files · ~${value.estimatedTokens} estimated tokens`),
+    ...(report.context.taskPlan ? [
+      'Task context candidates:',
+      ...report.context.taskPlan.files.map((item) => `  ${item.path} · ${item.reason} · ${item.mode}`),
+      ...Object.entries(report.context.taskPlan.agents).flatMap(([agent, guidance]) => [
+        guidance,
+        ...report.context.taskPlan!.agentFiles[agent as 'codex' | 'claudeCode']
+          .map((item) => `  ${item.path}${item.ignored ? ' (Gitignore-excluded)' : ''}`),
+      ]),
+      report.context.taskPlan.guidance,
+    ] : []),
+    ...(report.comparison ? [
+      `Estimated inventory token difference: ${report.comparison.metrics.estimatedTokens.difference}`,
+      report.comparison.guidance,
+    ] : []),
     ...findings.slice(0, 40).map((item) =>
       `[${item.severity}] ${item.rule} — ${item.path}${item.line ? ':' + item.line : ''}`),
     ...(findings.length > 40 ? [`${findings.length - 40} more findings in JSON/HTML.`] : []),
@@ -33,6 +52,8 @@ export function html(report: Report): string {
   const summary = Object.entries(report.stats).map(([key, value]) => [
     key.replace(/[A-Z]/g, (letter) => ' ' + letter.toLowerCase()), String(value),
   ]);
+  const { taskPlan, categories } = report.context;
+  const comparison = report.comparison;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -52,6 +73,25 @@ th,td{padding:.6rem;border-bottom:1px solid GrayText;overflow-wrap:anywhere;vert
 <h1>AI Context Guard</h1>
 <p>Estimated tokens use ${escape(report.tokenMethod)}. Actual agent context and API consumption vary.</p>
 <section><h2>Scan summary</h2>${table(['Metric', 'Value'], summary)}</section>
+<section><h2>Context categories</h2>${table(['Category', 'Files', 'Text files', 'Estimated tokens'],
+    Object.entries(categories).map(([category, row]) => [category, row.files, row.textFiles, row.estimatedTokens]))}</section>
+${taskPlan ? `<section><h2>Task context candidates</h2>
+<p>Full-read candidates: approximately ${taskPlan.fullReadEstimatedTokens} tokens. Excerpts have no estimated allocation.</p>
+${table(['Path', 'Category', 'Reason', 'Mode', 'Whole-file estimate', 'Required by'],
+    taskPlan.files.map((item) => [item.path, item.category, item.reason, item.mode,
+      item.estimatedTokens ?? 'Unavailable', item.requiredBy ?? '']))}
+<p>${escape(taskPlan.agents.codex)}</p><p>${escape(taskPlan.agents.claudeCode)}</p>
+${table(['Agent', 'Instruction candidate', 'Gitignore-excluded'],
+    Object.entries(taskPlan.agentFiles).flatMap(([agent, files]) =>
+      files.map((item) => [agent, item.path, String(item.ignored)])))}
+<p>${escape(taskPlan.guidance)}</p></section>` : ''}
+${comparison ? `<section><h2>Baseline comparison</h2>
+<p>${escape(comparison.guidance)} Scope checks passed: ${comparison.comparableScope}.</p>
+${table(['Metric', 'Before', 'After', 'Difference'], Object.entries(comparison.metrics).map(([metric, row]) =>
+    [metric, row.before, row.after, row.difference]))}
+${comparison.categories ? table(['Category', 'File difference', 'Estimated token difference'],
+    comparison.categories.map((row) => [row.category, row.files.difference, row.estimatedTokens.difference])) : ''}
+</section>` : ''}
 <section><h2>Largest visible text files</h2>${table(['Path', 'UTF-8 bytes', 'Estimated tokens'],
     report.largest.map((item) => [item.path, item.bytes, item.estimatedTokens]))}</section>
 <section><h2>Agent files</h2>${table(['Path', 'Kind', 'Ignored', 'Estimated tokens'],

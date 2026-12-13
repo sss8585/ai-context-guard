@@ -29,3 +29,13 @@ Komut tarama sırasında dosya oluşturmaz. Örneklerdeki `>` işareti, kabuğun
 CI için `--fail-on high` veya `--fail-on warning` kullanılabilir. Çıkış kodu `0` tamamlanan tarama, `1` eşik düzeyinde bulgu ve `2` geçersiz komut veya başarısız tarama isteği anlamına gelir. Kurulum npm’e erişir. Tarama yerel çalışır.
 
 Ayrıntılı seçenekler için `node dist/cli.js --help` komutunu çalıştır.
+
+## 2.0.0-dev.0 geliştirme önizlemesi
+
+Bu dal geliştirme önizlemesini içerir. [v1.0.0](https://github.com/sss8585/ai-context-guard/releases/tag/v1.0.0) kararlı sürümdür. Rapor; kaynak kodu, soru bankası, veri, SQL, dokümantasyon, test, medya ve diğer dosyalar için kategori envanteri ve metin token tahmini verir.
+
+`--task "Okuyucu bileşeni hatasını düzelt"` dosya adı ve kategori eşleşmelerine göre adayları sıralar. Araç göreli JavaScript ve TypeScript içe aktarımlarını takip eder. Büyük veri bağımlılıkları için ilgili kayıtlara veya aralıklara bakmayı önerir. Görevin metni rapora yazılmaz. Codex ve Claude Code için ilgili talimat dosyaları aday olarak gösterilir. Taramada erişilebilen Gitignore kapsamındaki talimatlar ayrı bulgular alır.
+
+`--compare-to ../onceki-rapor.json` iki yerel taramanın envanter farkını gösterir. Yeni JSON çıktısı şema 2 kullanır. V1 raporlarıyla toplam karşılaştırma, V2 raporlarıyla ayrıca kategori karşılaştırması yapılabilir. Şema 1 çıktısına bağlı otomasyonlarda V1 sürümünü kullan. Aynı kökü, hariç tutma kapsamını ve okuma sınırlarını kullan. Farklar tahmini envanter değişimini gösterir.
+
+[V2 yol haritası](roadmap-v2.md)
