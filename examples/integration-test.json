@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "tokenMethod": "ceil(UTF-8 bytes / 4), after CRLF normalization",
+  "limits": {
+    "largeBytes": 100,
+    "maxReadBytes": 1048576,
+    "maxEntries": 50000,
+    "hidePaths": false,
+    "maxFindings": 2000
+  },
+  "stats": {
+    "entries": 19,
+    "textFiles": 9,
+    "estimatedTokens": 82,
+    "agentInstructionTokens": 24,
+    "ignoredFiles": 3,
+    "ignoredDirectories": 1,
+    "ignoreFiles": 2,
+    "excludedDirectories": 1,
+    "skippedLinksOrSpecial": 0,
+    "skippedBinary": 1,
+    "skippedOversize": 0,
+    "readErrors": 0,
+    "entryLimitReached": false,
+    "omittedFindings": 0,
+    "omittedDirectives": 0,
+    "maxSeverity": "warning"
+  },
+  "agents": [
+    {
+      "path": ".mcp.json",
+      "kind": "configuration",
+      "ignored": false,
+      "estimatedTokens": 1
+    },
+    {
+      "path": "AGENTS.md",
+      "kind": "codex",
+      "ignored": false,
+      "estimatedTokens": 9
+    },
+    {
+      "path": ".cursor/mcp.json",
+      "kind": "configuration",
+      "ignored": false,
+      "estimatedTokens": 3
+    },
+    {
+      "path": ".cursor/rules/check.mdc",
+      "kind": "cursor",
+      "ignored": false,
+      "estimatedTokens": 4
+    },
+    {
+      "path": "app/CLAUDE.local.md",
+      "kind": "claude",
+      "ignored": true,
+      "estimatedTokens": 5
+    },
+    {
+      "path": "app/CLAUDE.md",
+      "kind": "claude",
+      "ignored": false,
+      "estimatedTokens": 11
+    }
+  ],
+  "largest": [
+    {
+      "path": "build/output.js",
+      "bytes": 128,
+      "estimatedTokens": 32
+    },
+    {
+      "path": "app/CLAUDE.md",
+      "bytes": 44,
+      "estimatedTokens": 11
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 35,
+      "estimatedTokens": 9
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 34,
+      "estimatedTokens": 9
+    },
+    {
+      "path": "app/.gitignore",
+      "bytes": 26,
+      "estimatedTokens": 7
+    },
+    {
+      "path": "app/keep.tmp",
+      "bytes": 23,
+      "estimatedTokens": 6
+    },
+    {
+      "path": ".cursor/rules/check.mdc",
+      "bytes": 15,
+      "estimatedTokens": 4
+    },
+    {
+      "path": ".cursor/mcp.json",
+      "bytes": 9,
+      "estimatedTokens": 3
+    },
+    {
+      "path": ".mcp.json",
+      "bytes": 2,
+      "estimatedTokens": 1
+    }
+  ],
+  "findings": [
+    {
+      "rule": "ignored-sensitive-filename",
+      "severity": "info",
+      "path": ".env"
+    },
+    {
+      "rule": "ignored-github-token",
+      "severity": "warning",
+      "path": ".env",
+      "line": 1
+    },
+    {
+      "rule": "possible-duplicate-instruction",
+      "severity": "info",
+      "path": "AGENTS.md",
+      "line": 2,
+      "related": {
+        "path": "AGENTS.md",
+        "line": 1
+      }
+    },
+    {
+      "rule": "agent-config-invalid-json",
+      "severity": "warning",
+      "path": ".cursor/mcp.json"
+    },
+    {
+      "rule": "ignored-agent-file",
+      "severity": "warning",
+      "path": "app/CLAUDE.local.md"
+    },
+    {
+      "rule": "possible-conflicting-instruction",
+      "severity": "warning",
+      "path": "app/CLAUDE.md",
+      "line": 1,
+      "related": {
+        "path": "AGENTS.md",
+        "line": 1
+      }
+    },
+    {
+      "rule": "visible-generated-directory",
+      "severity": "info",
+      "path": "build"
+    },
+    {
+      "rule": "large-file",
+      "severity": "warning",
+      "path": "build/output.js"
+    }
+  ]
+}

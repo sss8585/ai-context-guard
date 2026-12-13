@@ -1,0 +1,21 @@
+{
+  "name": "ai-context-guard",
+  "version": "1.0.0",
+  "description": "Local repository context and credential risk auditing for AI coding tools",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sss8585/ai-context-guard.git"
+  },
+  "bin": { "ai-context-guard": "dist/cli.js" },
+  "files": ["dist", "docs/usage-tr.md", "SECURITY.md", "CHANGELOG.md"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test",
+    "prepack": "npm run build"
+  },
+  "dependencies": { "ignore": "7.0.5" },
+  "devDependencies": { "@types/node": "22.15.3", "typescript": "5.9.3" }
+}

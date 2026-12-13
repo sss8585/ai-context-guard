@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "tokenMethod": "ceil(UTF-8 bytes / 4), after CRLF normalization",
+  "limits": {
+    "largeBytes": 8192,
+    "maxReadBytes": 1048576,
+    "maxEntries": 50000,
+    "hidePaths": false,
+    "maxFindings": 2000
+  },
+  "stats": {
+    "entries": 44,
+    "textFiles": 35,
+    "estimatedTokens": 57734,
+    "agentInstructionTokens": 0,
+    "ignoredFiles": 0,
+    "ignoredDirectories": 0,
+    "ignoreFiles": 1,
+    "excludedDirectories": 0,
+    "skippedLinksOrSpecial": 0,
+    "skippedBinary": 1,
+    "skippedOversize": 0,
+    "readErrors": 0,
+    "entryLimitReached": false,
+    "omittedFindings": 0,
+    "omittedDirectives": 0,
+    "maxSeverity": "warning"
+  },
+  "agents": [],
+  "largest": [
+    {
+      "path": "pnpm-lock.yaml",
+      "bytes": 119123,
+      "estimatedTokens": 29781
+    },
+    {
+      "path": "README.ru.md",
+      "bytes": 19857,
+      "estimatedTokens": 4965
+    },
+    {
+      "path": "README.md",
+      "bytes": 14667,
+      "estimatedTokens": 3667
+    },
+    {
+      "path": "README.id-ID.md",
+      "bytes": 14480,
+      "estimatedTokens": 3620
+    },
+    {
+      "path": "README.zh-CN.md",
+      "bytes": 13277,
+      "estimatedTokens": 3320
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 7948,
+      "estimatedTokens": 1987
+    },
+    {
+      "path": "test/index.test.js",
+      "bytes": 5983,
+      "estimatedTokens": 1496
+    },
+    {
+      "path": "index.js",
+      "bytes": 3414,
+      "estimatedTokens": 854
+    },
+    {
+      "path": "img/logo.svg",
+      "bytes": 3159,
+      "estimatedTokens": 790
+    },
+    {
+      "path": "package.json",
+      "bytes": 2904,
+      "estimatedTokens": 726
+    },
+    {
+      "path": "index.d.ts",
+      "bytes": 2770,
+      "estimatedTokens": 693
+    },
+    {
+      "path": "test/non-secure.test.js",
+      "bytes": 2749,
+      "estimatedTokens": 688
+    },
+    {
+      "path": "index.browser.js",
+      "bytes": 2559,
+      "estimatedTokens": 640
+    },
+    {
+      "path": "test/demo/index.js",
+      "bytes": 2407,
+      "estimatedTokens": 602
+    },
+    {
+      "path": "test/benchmark.js",
+      "bytes": 1942,
+      "estimatedTokens": 486
+    },
+    {
+      "path": ".github/workflows/test.yml",
+      "bytes": 1798,
+      "estimatedTokens": 450
+    },
+    {
+      "path": "test/bin.test.js",
+      "bytes": 1584,
+      "estimatedTokens": 396
+    },
+    {
+      "path": "non-secure/index.d.ts",
+      "bytes": 1541,
+      "estimatedTokens": 386
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "bytes": 1385,
+      "estimatedTokens": 347
+    },
+    {
+      "path": "non-secure/index.js",
+      "bytes": 1120,
+      "estimatedTokens": 280
+    }
+  ],
+  "findings": [
+    {
+      "rule": "large-file",
+      "severity": "warning",
+      "path": "README.id-ID.md"
+    },
+    {
+      "rule": "large-file",
+      "severity": "warning",
+      "path": "README.md"
+    },
+    {
+      "rule": "large-file",
+      "severity": "warning",
+      "path": "README.ru.md"
+    },
+    {
+      "rule": "large-file",
+      "severity": "warning",
+      "path": "README.zh-CN.md"
+    },
+    {
+      "rule": "large-file",
+      "severity": "warning",
+      "path": "pnpm-lock.yaml"
+    },
+    {
+      "rule": "large-file",
+      "severity": "warning",
+      "path": "img/distribution.png"
+    }
+  ]
+}

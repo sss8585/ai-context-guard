@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AI Context Guard report</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}
+body{max-width:70rem;margin:3rem auto;padding:0 1.2rem}
+h1,h2{line-height:1.15}section{margin-block:2.5rem}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:.6rem;border-bottom:1px solid GrayText;overflow-wrap:anywhere;vertical-align:top}
+</style>
+</head>
+<body>
+<h1>AI Context Guard</h1>
+<p>Estimated tokens use ceil(UTF-8 bytes / 4), after CRLF normalization. Actual agent context and API consumption vary.</p>
+<section><h2>Scan summary</h2><div class="scroll"><table><thead><tr><th scope="col">Metric</th><th scope="col">Value</th></tr></thead><tbody><tr><td>entries</td><td>19</td></tr><tr><td>text files</td><td>9</td></tr><tr><td>estimated tokens</td><td>82</td></tr><tr><td>agent instruction tokens</td><td>24</td></tr><tr><td>ignored files</td><td>3</td></tr><tr><td>ignored directories</td><td>1</td></tr><tr><td>ignore files</td><td>2</td></tr><tr><td>excluded directories</td><td>1</td></tr><tr><td>skipped links or special</td><td>0</td></tr><tr><td>skipped binary</td><td>1</td></tr><tr><td>skipped oversize</td><td>0</td></tr><tr><td>read errors</td><td>0</td></tr><tr><td>entry limit reached</td><td>false</td></tr><tr><td>omitted findings</td><td>0</td></tr><tr><td>omitted directives</td><td>0</td></tr><tr><td>max severity</td><td>warning</td></tr></tbody></table></div></section>
+<section><h2>Largest visible text files</h2><div class="scroll"><table><thead><tr><th scope="col">Path</th><th scope="col">UTF-8 bytes</th><th scope="col">Estimated tokens</th></tr></thead><tbody><tr><td>build/output.js</td><td>128</td><td>32</td></tr><tr><td>app/CLAUDE.md</td><td>44</td><td>11</td></tr><tr><td>.gitignore</td><td>35</td><td>9</td></tr><tr><td>AGENTS.md</td><td>34</td><td>9</td></tr><tr><td>app/.gitignore</td><td>26</td><td>7</td></tr><tr><td>app/keep.tmp</td><td>23</td><td>6</td></tr><tr><td>.cursor/rules/check.mdc</td><td>15</td><td>4</td></tr><tr><td>.cursor/mcp.json</td><td>9</td><td>3</td></tr><tr><td>.mcp.json</td><td>2</td><td>1</td></tr></tbody></table></div></section>
+<section><h2>Agent files</h2><div class="scroll"><table><thead><tr><th scope="col">Path</th><th scope="col">Kind</th><th scope="col">Ignored</th><th scope="col">Estimated tokens</th></tr></thead><tbody><tr><td>.mcp.json</td><td>configuration</td><td>false</td><td>1</td></tr><tr><td>AGENTS.md</td><td>codex</td><td>false</td><td>9</td></tr><tr><td>.cursor/mcp.json</td><td>configuration</td><td>false</td><td>3</td></tr><tr><td>.cursor/rules/check.mdc</td><td>cursor</td><td>false</td><td>4</td></tr><tr><td>app/CLAUDE.local.md</td><td>claude</td><td>true</td><td>5</td></tr><tr><td>app/CLAUDE.md</td><td>claude</td><td>false</td><td>11</td></tr></tbody></table></div></section>
+<section><h2>Findings</h2><div class="scroll"><table><thead><tr><th scope="col">Severity</th><th scope="col">Rule</th><th scope="col">Path</th><th scope="col">Line</th><th scope="col">Related location</th></tr></thead><tbody><tr><td>info</td><td>ignored-sensitive-filename</td><td>.env</td><td></td><td></td></tr><tr><td>warning</td><td>ignored-github-token</td><td>.env</td><td>1</td><td></td></tr><tr><td>info</td><td>possible-duplicate-instruction</td><td>AGENTS.md</td><td>2</td><td>AGENTS.md:1</td></tr><tr><td>warning</td><td>agent-config-invalid-json</td><td>.cursor/mcp.json</td><td></td><td></td></tr><tr><td>warning</td><td>ignored-agent-file</td><td>app/CLAUDE.local.md</td><td></td><td></td></tr><tr><td>warning</td><td>possible-conflicting-instruction</td><td>app/CLAUDE.md</td><td>1</td><td>AGENTS.md:1</td></tr><tr><td>info</td><td>visible-generated-directory</td><td>build</td><td></td><td></td></tr><tr><td>warning</td><td>large-file</td><td>build/output.js</td><td></td><td></td></tr></tbody></table></div></section>
+</body>
+</html>

@@ -1,0 +1,16 @@
+name: Bug report
+description: Report a reproducible CLI or report problem
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Tool, Node.js and OS versions
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps, expected behavior and actual output
+      description: Use a minimal example. Remove credentials, personal data and private paths.
+    validations:
+      required: true

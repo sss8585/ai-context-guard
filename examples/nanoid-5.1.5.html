@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AI Context Guard report</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}
+body{max-width:70rem;margin:3rem auto;padding:0 1.2rem}
+h1,h2{line-height:1.15}section{margin-block:2.5rem}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:.6rem;border-bottom:1px solid GrayText;overflow-wrap:anywhere;vertical-align:top}
+</style>
+</head>
+<body>
+<h1>AI Context Guard</h1>
+<p>Estimated tokens use ceil(UTF-8 bytes / 4), after CRLF normalization. Actual agent context and API consumption vary.</p>
+<section><h2>Scan summary</h2><div class="scroll"><table><thead><tr><th scope="col">Metric</th><th scope="col">Value</th></tr></thead><tbody><tr><td>entries</td><td>44</td></tr><tr><td>text files</td><td>35</td></tr><tr><td>estimated tokens</td><td>57734</td></tr><tr><td>agent instruction tokens</td><td>0</td></tr><tr><td>ignored files</td><td>0</td></tr><tr><td>ignored directories</td><td>0</td></tr><tr><td>ignore files</td><td>1</td></tr><tr><td>excluded directories</td><td>0</td></tr><tr><td>skipped links or special</td><td>0</td></tr><tr><td>skipped binary</td><td>1</td></tr><tr><td>skipped oversize</td><td>0</td></tr><tr><td>read errors</td><td>0</td></tr><tr><td>entry limit reached</td><td>false</td></tr><tr><td>omitted findings</td><td>0</td></tr><tr><td>omitted directives</td><td>0</td></tr><tr><td>max severity</td><td>warning</td></tr></tbody></table></div></section>
+<section><h2>Largest visible text files</h2><div class="scroll"><table><thead><tr><th scope="col">Path</th><th scope="col">UTF-8 bytes</th><th scope="col">Estimated tokens</th></tr></thead><tbody><tr><td>pnpm-lock.yaml</td><td>119123</td><td>29781</td></tr><tr><td>README.ru.md</td><td>19857</td><td>4965</td></tr><tr><td>README.md</td><td>14667</td><td>3667</td></tr><tr><td>README.id-ID.md</td><td>14480</td><td>3620</td></tr><tr><td>README.zh-CN.md</td><td>13277</td><td>3320</td></tr><tr><td>CHANGELOG.md</td><td>7948</td><td>1987</td></tr><tr><td>test/index.test.js</td><td>5983</td><td>1496</td></tr><tr><td>index.js</td><td>3414</td><td>854</td></tr><tr><td>img/logo.svg</td><td>3159</td><td>790</td></tr><tr><td>package.json</td><td>2904</td><td>726</td></tr><tr><td>index.d.ts</td><td>2770</td><td>693</td></tr><tr><td>test/non-secure.test.js</td><td>2749</td><td>688</td></tr><tr><td>index.browser.js</td><td>2559</td><td>640</td></tr><tr><td>test/demo/index.js</td><td>2407</td><td>602</td></tr><tr><td>test/benchmark.js</td><td>1942</td><td>486</td></tr><tr><td>.github/workflows/test.yml</td><td>1798</td><td>450</td></tr><tr><td>test/bin.test.js</td><td>1584</td><td>396</td></tr><tr><td>non-secure/index.d.ts</td><td>1541</td><td>386</td></tr><tr><td>.github/workflows/release.yml</td><td>1385</td><td>347</td></tr><tr><td>non-secure/index.js</td><td>1120</td><td>280</td></tr></tbody></table></div></section>
+<section><h2>Agent files</h2><p>None.</p></section>
+<section><h2>Findings</h2><div class="scroll"><table><thead><tr><th scope="col">Severity</th><th scope="col">Rule</th><th scope="col">Path</th><th scope="col">Line</th><th scope="col">Related location</th></tr></thead><tbody><tr><td>warning</td><td>large-file</td><td>README.id-ID.md</td><td></td><td></td></tr><tr><td>warning</td><td>large-file</td><td>README.md</td><td></td><td></td></tr><tr><td>warning</td><td>large-file</td><td>README.ru.md</td><td></td><td></td></tr><tr><td>warning</td><td>large-file</td><td>README.zh-CN.md</td><td></td><td></td></tr><tr><td>warning</td><td>large-file</td><td>pnpm-lock.yaml</td><td></td><td></td></tr><tr><td>warning</td><td>large-file</td><td>img/distribution.png</td><td></td><td></td></tr></tbody></table></div></section>
+</body>
+</html>
